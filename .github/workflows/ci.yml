@@ -1,0 +1,57 @@
+name: Native builds and Docker smoke test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Configure C++17 Release
+        run: |
+          python3 --version
+          curl --version
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_STANDARD=17 \
+            -DCMAKE_CXX_EXTENSIONS=OFF -DPython3_EXECUTABLE="$(command -v python3)"
+      - name: Compile
+        run: cmake --build build --parallel 2
+      - name: Run integration, overload and cache tests
+        run: ctest --test-dir build --no-tests=error --timeout 120 --verbose
+
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Verify and extract portable tools
+        shell: powershell
+        run: .\scripts\setup.ps1
+      - name: Compile C++17 Release with LLVM-MinGW
+        shell: powershell
+        run: .\scripts\build.ps1
+      - name: Run integration, overload and cache tests
+        shell: powershell
+        run: .\scripts\test.ps1
+
+  docker:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Build local image
+        run: docker build --tag cpp-http-proxy:local .
+      - name: Exercise the isolated container over loopback
+        run: python3 tests/docker_smoke.py

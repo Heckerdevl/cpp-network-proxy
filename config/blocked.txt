@@ -1,0 +1,4 @@
+# Exact names, subdomain suffixes and IPv4 addresses
+blocked.test
+*.blocked.test
+192.0.2.5

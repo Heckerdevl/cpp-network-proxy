@@ -1,0 +1,16 @@
+**
+!src/
+src/**
+!src/main.cpp
+!src/network.cpp
+!src/http.cpp
+!src/config.cpp
+!src/cache.cpp
+!include/
+include/**
+!include/proxy.hpp
+!include/cache.hpp
+!config/
+config/**
+!config/server.conf
+!config/blocked.txt
